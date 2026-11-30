@@ -2963,45 +2963,38 @@
           if (recentlyCompleted && stillVisible && !agentLayers.includes(layer)) agentLayers.push(layer);
         });
 
-        const agentLayerSet = new Set(agentLayers);
+        // Rebuild ownership from the smallest visible targets each frame.
+        // This prevents an old large wrapper from reserving space and blocking
+        // every smaller paragraph/card that should receive its own builder.
         const assignedLayers = new Set();
         const assignedRects = [];
-        const agentTargets = agents.map(ag => {
-          if (ag.retireAt || !ag.targetLayer || !agentLayerSet.has(ag.targetLayer)) return null;
-          if (assignedLayers.has(ag.targetLayer)) return null;
-          assignedLayers.add(ag.targetLayer);
-          assignedRects.push(ag.targetLayer.screenRect);
-          return ag.targetLayer;
-        });
-
-        // Fill free cursors with different elements. A strong-overlap threshold
-        // filters duplicate-sized wrappers, but allows genuinely separate nearby targets.
+        const agentTargets = Array(agents.length).fill(null);
+        const layerOrder = new Map(buildLayers.map((layer, index) => [layer, index]));
         const candidates = agentLayers
-          .filter(layer => !assignedLayers.has(layer))
+          .filter(layer => layer.screenRect && !assignedLayers.has(layer))
           .sort((a, b) => {
             const areaA = a.screenRect.width * a.screenRect.height;
             const areaB = b.screenRect.width * b.screenRect.height;
-            return areaA - areaB || a.progress - b.progress;
+            return areaA - areaB || layerOrder.get(a) - layerOrder.get(b);
           });
-        agents.forEach((ag, idx) => {
-          if (agentTargets[idx] || ag.retireAt || idx >= responsiveAgentCap) return;
-          const nextLayer = candidates.find(layer => {
-            if (assignedLayers.has(layer)) return false;
-            const rect = layer.screenRect;
-            const area = Math.max(1, rect.width * rect.height);
-            return !assignedRects.some(other => {
-              const overlapWidth = Math.max(0, Math.min(rect.right, other.right) - Math.max(rect.left, other.left));
-              const overlapHeight = Math.max(0, Math.min(rect.bottom, other.bottom) - Math.max(rect.top, other.top));
-              const overlapRatio = (overlapWidth * overlapHeight) / Math.max(1, Math.min(area, other.width * other.height));
-              return overlapRatio > 0.82;
-            });
+
+        let nextAgentIndex = 0;
+        for (const layer of candidates) {
+          if (nextAgentIndex >= responsiveAgentCap) break;
+          const rect = layer.screenRect;
+          const area = Math.max(1, rect.width * rect.height);
+          const overlapsExisting = assignedRects.some(other => {
+            const overlapWidth = Math.max(0, Math.min(rect.right, other.right) - Math.max(rect.left, other.left));
+            const overlapHeight = Math.max(0, Math.min(rect.bottom, other.bottom) - Math.max(rect.top, other.top));
+            const overlapRatio = (overlapWidth * overlapHeight) / Math.max(1, Math.min(area, other.width * other.height));
+            return overlapRatio > 0.82;
           });
-          if (nextLayer) {
-            agentTargets[idx] = nextLayer;
-            assignedLayers.add(nextLayer);
-            assignedRects.push(nextLayer.screenRect);
-          }
-        });
+          if (overlapsExisting || assignedLayers.has(layer)) continue;
+          agentTargets[nextAgentIndex] = layer;
+          assignedLayers.add(layer);
+          assignedRects.push(rect);
+          nextAgentIndex += 1;
+        }
 
         const follow = 1 - Math.exp(-dt * (27 + Math.min(12, velocity * 1.15)));
         agents.forEach((ag, idx) => {
