@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  verification: { google: "googleae408a17cd9fd496.html" },
   metadataBase: new URL("https://sam07.vercel.app"),
   title: {
     default: "SAM | Cybersecurity & Penetration Tester — 20-Agent Live Builder",
