@@ -4,6 +4,12 @@ A personal website for Samiun Islam, centred on cybersecurity and extending into
 
 **Official portfolio:** [SAM — Cybersecurity & Penetration Testing](https://sam07.vercel.app)
 
+## Selected live projects
+
+Explore a curated directory of seven deployed portfolio and product experiences, including Anika, Bazar Dor, Annïka, FixMate, StudioSpace and DeckLuma.
+
+**[Open the live project directory](LIVE-PROJECTS.md)**
+
 ## Design direction
 Cybernetic Minimalism: a restrained graphite palette, signal-cyan accents, editorial typography, considered whitespace and purposeful motion. The visible brand is **SAMIUN** — no invented studio or sub-brand.
 
